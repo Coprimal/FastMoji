@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 #
-# ship.sh — End-to-end local release: build → sign → notarize → GitHub Release → appcast.
+# ship.sh — End-to-end local release: build → sign → notarize → GitHub Release → appcast
+#           → Homebrew cask.
 #
 # Run this AFTER the version-bump commit (project.pbxproj + CHANGELOG.md) is pushed to main.
-# It chains the three release scripts in sequence with no interactive prompts.
+# It chains the three release scripts and scripts/publish-cask.sh in sequence with no interactive prompts.
 #
 # Prereqs (one-time):
 #   - "Developer ID Application" cert in the login Keychain
 #   - notarytool credential profile (default "fastmoji-notary")
 #   - Sparkle EdDSA key (generate_keys --account FastMoji) + SUPublicEDKey in Info.plist
 #   - gh CLI authenticated
+#   - push rights on the Homebrew tap Coprimal/homebrew-tap (TAP_REPO), for scripts/publish-cask.sh
 #
 # Usage:
 #   scripts/ship.sh
@@ -42,6 +44,12 @@ if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null \
   exit 1
 fi
 
+# The last step (publish-cask.sh) commits to the tap: check push rights now, not after the release is public.
+TAP_REPO="${TAP_REPO:-Coprimal/homebrew-tap}"
+export TAP_REPO
+[[ "$(gh api "repos/$TAP_REPO" --jq .permissions.push 2>/dev/null)" == "true" ]] \
+  || { echo "error: gh has no push rights on the Homebrew tap $TAP_REPO (set TAP_REPO, or use an account that can push)." >&2; exit 1; }
+
 ZIP="release/export/FastMoji-$VERSION.zip"
 
 echo "========================================"
@@ -50,7 +58,7 @@ echo "========================================"
 echo
 
 # Step 1 — Build, sign, notarize, DMG (Keychain prompt → Always Allow)
-echo "==> Step 1/3: build + notarize"
+echo "==> Step 1/4: build + notarize"
 scripts/build-and-notarize.sh
 
 if [[ "$(git rev-parse HEAD)" != "$release_sha" || -n "$(git status --porcelain --untracked-files=no)" ]]; then
@@ -59,16 +67,24 @@ if [[ "$(git rev-parse HEAD)" != "$release_sha" || -n "$(git status --porcelain 
 fi
 
 # Step 2 — Tag + GitHub Release (zip + DMG uploaded)
-echo "==> Step 2/3: tag + GitHub Release"
+echo "==> Step 2/4: tag + GitHub Release"
 scripts/publish-release.sh --yes "$ZIP"
 
 # Step 3 — Generate + commit + push the appcast
-echo "==> Step 3/3: appcast"
+echo "==> Step 3/4: appcast"
 scripts/publish-appcast.sh "$ZIP"
+
+# Step 4 — Homebrew cask in the tap (re-runnable on its own if it fails)
+echo "==> Step 4/4: Homebrew cask"
+# Same repo as publish-release.sh (it hard-codes Coprimal/FastMoji), whatever GH_REPO the shell has.
+GH_REPO=Coprimal/FastMoji scripts/publish-cask.sh "$VERSION" \
+  || { echo "error: the release and appcast are out, but the cask was not updated." >&2
+       echo "       fix the cause, then run: GH_REPO=Coprimal/FastMoji scripts/publish-cask.sh $VERSION" >&2; exit 1; }
 
 echo
 echo "========================================"
 echo "  FastMoji v$VERSION shipped!"
 echo "  GitHub : https://github.com/Coprimal/FastMoji/releases/tag/v$VERSION"
 echo "  Appcast: https://fastmoji.coprimal.dev/appcast.xml (live in ~1 min)"
+echo "  Brew   : brew install --cask coprimal/tap/fastmoji"
 echo "========================================"

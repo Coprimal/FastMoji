@@ -56,6 +56,15 @@ The inline `::` trigger, emoticons and text arrows are paused while an input met
 
 Everything stays on your Mac. The only network access is the update check (Sparkle). FastMoji never records keystrokes.
 
+## Install
+
+Download the `.dmg` from [Releases](https://github.com/Coprimal/FastMoji/releases/latest) and drag FastMoji to
+`/Applications`, or install it with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask coprimal/tap/fastmoji
+```
+
 ## Requirements
 
 macOS 14 or later.
