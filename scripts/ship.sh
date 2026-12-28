@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# ship.sh — End-to-end local release: build → sign → notarize → GitHub Release → appcast
-#           → Homebrew cask.
+# ship.sh — End-to-end release: build → sign → notarize → GitHub Release → appcast
+#           → Homebrew cask, all on this Mac, then wait for GitHub Actions to add the
+#           Windows and Linux builds to the release.
 #
-# Run this AFTER the version-bump commit (project.pbxproj + CHANGELOG.md) is pushed to main.
-# It chains the three release scripts and scripts/publish-cask.sh in sequence with no interactive prompts.
+# Run this AFTER the version-bump commit (project.pbxproj, ports/Cargo.*, CHANGELOG.md) is pushed to main.
+# It chains the three release scripts, scripts/publish-cask.sh and scripts/publish-ports.sh in sequence
+# with no interactive prompts.
 #
 # Prereqs (one-time):
 #   - "Developer ID Application" cert in the login Keychain
@@ -36,6 +38,11 @@ VERSION="$(git show HEAD:FastMoji.xcodeproj/project.pbxproj \
 [[ "$(printf '%s\n' "$VERSION" | wc -l | tr -d ' ')" == "1" ]] \
   || { echo "error: MARKETING_VERSION differs between configurations in project.pbxproj" >&2; exit 1; }
 
+# The Windows and Linux builds of this tag must carry the same version (the workflow refuses otherwise).
+scripts/ports-version.sh >/dev/null
+[[ -f .github/workflows/ports.yml ]] \
+  || { echo "error: .github/workflows/ports.yml is missing: the release would have no Windows and Linux builds" >&2; exit 1; }
+
 # Refuse before building: a re-run must never overwrite release/export/ or spend a notarization.
 TAG="v$VERSION"
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null \
@@ -58,7 +65,7 @@ echo "========================================"
 echo
 
 # Step 1 — Build, sign, notarize, DMG (Keychain prompt → Always Allow)
-echo "==> Step 1/4: build + notarize"
+echo "==> Step 1/5: build + notarize"
 scripts/build-and-notarize.sh
 
 if [[ "$(git rev-parse HEAD)" != "$release_sha" || -n "$(git status --porcelain --untracked-files=no)" ]]; then
@@ -66,20 +73,27 @@ if [[ "$(git rev-parse HEAD)" != "$release_sha" || -n "$(git status --porcelain 
   exit 1
 fi
 
-# Step 2 — Tag + GitHub Release (zip + DMG uploaded)
-echo "==> Step 2/4: tag + GitHub Release"
+# Step 2 — Tag + GitHub Release (zip + DMG uploaded). Publishing it starts .github/workflows/ports.yml.
+echo "==> Step 2/5: tag + GitHub Release"
 scripts/publish-release.sh --yes "$ZIP"
 
 # Step 3 — Generate + commit + push the appcast
-echo "==> Step 3/4: appcast"
+echo "==> Step 3/5: appcast"
 scripts/publish-appcast.sh "$ZIP"
 
 # Step 4 — Homebrew cask in the tap (re-runnable on its own if it fails)
-echo "==> Step 4/4: Homebrew cask"
+echo "==> Step 4/5: Homebrew cask"
 # Same repo as publish-release.sh (it hard-codes Coprimal/FastMoji), whatever GH_REPO the shell has.
 GH_REPO=Coprimal/FastMoji scripts/publish-cask.sh "$VERSION" \
   || { echo "error: the release and appcast are out, but the cask was not updated." >&2
-       echo "       fix the cause, then run: GH_REPO=Coprimal/FastMoji scripts/publish-cask.sh $VERSION" >&2; exit 1; }
+       echo "       fix the cause, then run: GH_REPO=Coprimal/FastMoji scripts/publish-cask.sh $VERSION" >&2
+       echo "       then: scripts/publish-ports.sh $VERSION" >&2; exit 1; }
+
+# Step 5 — Windows and Linux builds, made by GitHub Actions (re-runnable on its own if it fails)
+echo "==> Step 5/5: Windows and Linux builds"
+scripts/publish-ports.sh "$VERSION" \
+  || { echo "error: the macOS release is out, but the Windows and Linux builds are not on it." >&2
+       echo "       fix the cause, then run: scripts/publish-ports.sh $VERSION" >&2; exit 1; }
 
 echo
 echo "========================================"

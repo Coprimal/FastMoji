@@ -1,6 +1,10 @@
 # FastMoji for Windows
 
-For Windows 10 (version 1703 or later) and 11, 64-bit. So far tested only under Wine, not on real Windows: please [report](https://github.com/Coprimal/FastMoji/issues) what you find.
+For Windows 10 (version 1703 or later) and 11, 64-bit. So far the app has been tried only under Wine, not in daily use on Windows: please [report](https://github.com/Coprimal/FastMoji/issues) what you find.
+
+## Install
+
+Releases after 1.0.2 have a build: download `FastMoji-<version>-windows-x64.zip` from [Releases](https://github.com/Coprimal/FastMoji/releases/latest), unzip it, put `fastmoji.exe` where you like and start it. There is no installer. It is not signed, so SmartScreen may warn: choose More info → Run anyway.
 
 ## Build
 
@@ -10,8 +14,6 @@ On Windows, install [Rust](https://rustup.rs) 1.85 or later with the Visual Stud
 cargo build --release -p fastmoji-windows
 target\release\fastmoji.exe
 ```
-
-There is nothing to install: put `fastmoji.exe` where you like and start it. It is not signed, so SmartScreen may warn about a copy that was downloaded.
 
 From Linux:
 

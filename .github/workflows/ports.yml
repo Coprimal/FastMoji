@@ -1,0 +1,145 @@
+name: Windows and Linux builds
+
+# Builds the ports in ports/ and, for a release, attaches them to it:
+#   FastMoji-X.Y.Z-windows-x64.zip   FastMoji-X.Y.Z-linux-x86_64.tar.gz
+# - release published: scripts/ship.sh (on a Mac) creates the release with the macOS app; this adds the ports.
+# - workflow_dispatch with a tag: the same for an existing release, e.g. to retry (scripts/publish-ports.sh does this).
+# - workflow_dispatch without a tag, and pull requests: build only. The files are on the run's page.
+# The builds are not code-signed. Only the publish job can write, and it runs no code from the repo.
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - 'ports/**'
+      - 'FastMoji/Resources/*.json'
+      - 'scripts/ports-version.sh'
+      - '.github/workflows/ports.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to attach the builds to, e.g. v1.2.3 (empty = build only)
+        required: false
+        type: string
+
+# scripts/publish-ports.sh finds the run of a release by this name.
+run-name: Ports ${{ github.event.release.tag_name || inputs.tag || github.head_ref || github.ref_name }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ports-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || '' }}
+          persist-credentials: false
+      - id: version
+        name: Check that the ports, the macOS app and the tag have one version
+        run: |
+          version="$(scripts/ports-version.sh)"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::the tag is $TAG but the ports are $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    # The oldest supported system: the binary needs this glibc or a later one (ports/linux/README.md).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NAME: FastMoji-${{ needs.version.outputs.version }}-linux-x86_64
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || '' }}
+          persist-credentials: false
+      - name: Install GTK
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libgtk-3-dev libatspi2.0-dev
+      - name: Test
+        working-directory: ports
+        run: cargo test --release --locked -p fastmoji-core -p fastmoji-linux
+      - name: Build and package
+        run: |
+          DESTDIR="$PWD/dist" PREFIX="/$NAME" ports/linux/install.sh
+          [ "$("dist/$NAME/bin/fastmoji" --version)" = "FastMoji $VERSION" ]
+          tar -C dist --owner=0 --group=0 -czf "$NAME.tar.gz" "$NAME"
+          tar -tzvf "$NAME.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: ${{ env.NAME }}.tar.gz
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      NAME: FastMoji-${{ needs.version.outputs.version }}-windows-x64
+      # Without this, the .exe needs the Visual C++ runtime, which a fresh Windows does not have.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || '' }}
+          persist-credentials: false
+      - name: Test
+        working-directory: ports
+        run: cargo test --release --locked -p fastmoji-core
+      - name: Build
+        working-directory: ports
+        run: cargo build --release --locked -p fastmoji-windows
+      - name: Check that it starts and quits
+        run: |
+          $exe = "ports\target\release\fastmoji.exe"
+          $app = Start-Process $exe -ArgumentList '--background' -PassThru
+          if ($app.WaitForExit(5000)) { throw "FastMoji exited at once with code $($app.ExitCode)" }
+          Start-Process $exe -ArgumentList '--quit' -Wait
+          if (-not $app.WaitForExit(10000)) { $app.Kill(); throw "FastMoji did not quit: it may be showing an error" }
+      - name: Package
+        run: |
+          New-Item -ItemType Directory "dist\$env:NAME" | Out-Null
+          Copy-Item ports\target\release\fastmoji.exe "dist\$env:NAME"
+          Copy-Item LICENSE "dist\$env:NAME\LICENSE.txt"
+          Copy-Item FastMoji\Resources\EMOJI_LICENSE.txt "dist\$env:NAME"
+          Compress-Archive "dist\$env:NAME" "$env:NAME.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: ${{ env.NAME }}.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [version, linux, windows]
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "dist/FastMoji-$VERSION-windows-x64.zip" "dist/FastMoji-$VERSION-linux-x86_64.tar.gz"

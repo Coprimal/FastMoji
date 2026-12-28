@@ -39,4 +39,6 @@ Not ported:
 - **Welcome window.** Settings opens on the first start instead, with a test field.
 - **Moving settings between systems.** Each port has its own settings file.
 
-There are no installers or signed downloads yet.
+## Releases
+
+The ports have the version of the macOS app and ship with it. Publishing a GitHub Release starts [`ports.yml`](../.github/workflows/ports.yml), which builds both and attaches a `.zip` for Windows and a `.tar.gz` for Linux. There are no installers, and the files are not signed.

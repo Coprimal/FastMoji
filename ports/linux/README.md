@@ -18,7 +18,19 @@ Wayland does not let apps watch the keyboard or type into others, by design. To 
 - KDE: System Settings → Keyboard → Shortcuts → Add New → Command
 - Sway: `bindsym $mod+semicolon exec fastmoji --pick`
 
-## Build and install
+## Install
+
+Releases after 1.0.2 have a build for x86-64, for Ubuntu 24.04, Debian 13 or other systems with glibc 2.39 or later. Download `FastMoji-<version>-linux-x86_64.tar.gz` from [Releases](https://github.com/Coprimal/FastMoji/releases/latest), then:
+
+```sh
+sudo apt install libgtk-3-0t64 libatspi2.0-0t64 fonts-noto-color-emoji   # most desktops have them
+mkdir -p ~/.local && tar -xzf FastMoji-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1
+~/.local/bin/fastmoji
+```
+
+To update, quit FastMoji and do the same with the new file. To remove it, delete `bin/fastmoji`, `share/doc/fastmoji`, `share/applications/dev.coprimal.FastMoji.desktop` and `share/icons/hicolor/256x256/apps/dev.coprimal.FastMoji.png` from `~/.local`.
+
+## Build and install from source
 
 Debian 13, Ubuntu 24.04 or later:
 
