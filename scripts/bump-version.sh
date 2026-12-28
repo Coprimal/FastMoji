@@ -6,6 +6,8 @@
 # Debug + Release, so each appears twice and both copies must stay identical):
 #   MARKETING_VERSION       -> CFBundleShortVersionString (user-facing)
 #   CURRENT_PROJECT_VERSION -> CFBundleVersion (build number, Sparkle compare key)
+# With a marketing version, the Windows and Linux ports get it, too (ports/Cargo.toml and
+# ports/Cargo.lock): all systems ship under one tag.
 #
 # The build number ALWAYS increments by 1. Sparkle ships an update only when
 # CFBundleVersion strictly increases — bump it every single release.
@@ -13,14 +15,15 @@
 # Usage:
 #   scripts/bump-version.sh 1.1.0     # set marketing version 1.1.0, build +1
 #   scripts/bump-version.sh           # keep marketing version, build +1 only
-#   PBXPROJ=/tmp/project.pbxproj scripts/bump-version.sh 1.0.1   # edit another file (tests)
+#   PBXPROJ=/tmp/project.pbxproj scripts/bump-version.sh 1.0.1   # edit another file, not the ports (tests)
 #
 # Review the diff and commit the bump yourself.
 #
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PBXPROJ="${PBXPROJ:-$REPO_ROOT/FastMoji.xcodeproj/project.pbxproj}"
+APP_PBXPROJ="$REPO_ROOT/FastMoji.xcodeproj/project.pbxproj"
+PBXPROJ="${PBXPROJ:-$APP_PBXPROJ}"
 NEW_MARKETING="${1:-}"
 
 [[ -f "$PBXPROJ" ]] || { echo "error: $PBXPROJ not found" >&2; exit 1; }
@@ -50,5 +53,11 @@ if [[ -n "$NEW_MARKETING" ]]; then
   echo "==> Marketing version:               set to ${NEW_MARKETING}"
 else
   echo "==> Marketing version:               unchanged"
+fi
+
+if [[ -n "$NEW_MARKETING" && "$PBXPROJ" == "$APP_PBXPROJ" ]]; then
+  V="$NEW_MARKETING" perl -0 -i -pe 's/(\[workspace\.package\]\nversion = ")[^"]*/$1$ENV{V}/' "$REPO_ROOT/ports/Cargo.toml"
+  V="$NEW_MARKETING" perl -0 -i -pe 's/(name = "fastmoji-\w+"\nversion = ")[^"]*/$1$ENV{V}/g' "$REPO_ROOT/ports/Cargo.lock"
+  echo "==> Windows and Linux ports:         set to $("$REPO_ROOT/scripts/ports-version.sh")"
 fi
 grep -nE 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' "$PBXPROJ"

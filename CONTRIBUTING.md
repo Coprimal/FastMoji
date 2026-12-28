@@ -75,7 +75,11 @@ The same script also writes `FastMoji/Resources/symbols.json` and checks `FastMo
 
 ## Releasing
 
-Releases are built, notarized and published locally, with Sparkle for in-app updates.
+The macOS app is built, notarized and published locally, on a Mac, with Sparkle for in-app updates (`scripts/ship.sh`). Publishing the GitHub Release starts `.github/workflows/ports.yml`, which builds the Windows and Linux ports from the same tag and attaches them.
+
+- **Version:** `scripts/bump-version.sh X.Y.Z` sets it for the macOS app and the ports; `scripts/ports-version.sh` checks that they agree.
+- **Retry:** if the macOS release is out but the other builds are missing, run `scripts/publish-ports.sh X.Y.Z`.
+- **Try the workflow:** a pull request that touches `ports`, or `gh workflow run ports.yml --ref <branch>`, only builds. The files are on the run's page.
 
 ## Update feed
 
