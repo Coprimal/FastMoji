@@ -1,0 +1,20 @@
+[package]
+name = "fastmoji-linux"
+description = "FastMoji for Linux: emoji picker for any text field"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "fastmoji"
+path = "src/main.rs"
+
+[dependencies]
+fastmoji-core.workspace = true
+gtk = { version = "0.18", features = ["v3_24"] }
+gdkx11 = "0.18"
+pangocairo = "0.18"
+ksni = { version = "0.3", features = ["blocking"] }
+x11rb = { version = "0.13", features = ["record", "xtest"] }

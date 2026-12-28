@@ -69,6 +69,15 @@ brew install --cask coprimal/tap/fastmoji
 
 macOS 14 or later.
 
+## Windows and Linux
+
+Native ports with the same triggers, search and settings are in [`ports`](ports/README.md). Build them from source with Rust 1.85 or later, from the `ports` directory:
+
+- **[Windows 10 and 11](ports/windows/README.md)**: `cargo build --release -p fastmoji-windows`; the hotkey is `Ctrl+;`. Not yet tested on real Windows, only under Wine.
+- **[Linux](ports/linux/README.md)**: `linux/install.sh`; the hotkey is `Super+;`. Needs GTK 3. X11 has every trigger; Wayland only has the picker, opened from the tray icon or a shortcut you set up.
+
+Ignored websites and update checks are macOS only.
+
 ## Credits
 
 Emoji data from [emojibase](https://github.com/milesj/emojibase) (MIT) and [Unicode CLDR](https://cldr.unicode.org) annotations (Unicode License v3), see [FastMoji/Resources/EMOJI_LICENSE.txt](FastMoji/Resources/EMOJI_LICENSE.txt). The symbol and kaomoji lists are FastMoji's own (symbol keywords in other languages come from CLDR).

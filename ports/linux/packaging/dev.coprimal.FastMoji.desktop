@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=FastMoji
+Comment=Insert emoji in any text field
+Exec=fastmoji
+Icon=dev.coprimal.FastMoji
+Terminal=false
+Categories=Utility;
+Keywords=emoji;emoticon;symbol;kaomoji;
+StartupNotify=false
+Actions=pick;settings;quit;
+
+[Desktop Action pick]
+Name=Search emoji
+Exec=fastmoji --pick
+
+[Desktop Action settings]
+Name=Settings
+Exec=fastmoji --settings
+
+[Desktop Action quit]
+Name=Quit FastMoji
+Exec=fastmoji --quit
