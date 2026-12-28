@@ -3,6 +3,15 @@
     <channel>
         <title>FastMoji</title>
         <item>
+            <title>1.0.3</title>
+            <pubDate>Mon, 28 Dec 2026 17:54:40 -0600</pubDate>
+            <sparkle:fullReleaseNotesLink>https://github.com/Coprimal/FastMoji/releases</sparkle:fullReleaseNotesLink>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/Coprimal/FastMoji/releases/download/v1.0.3/FastMoji-1.0.3.zip" length="5745313" type="application/octet-stream" sparkle:edSignature="SBUq3oqLk5OgSKiVT4nKpjmxsugIhD5jy1f6LzwzF+BY88lWLX62pY1Q6+CRopgzggdOi/eoTON0wLgpC0QzCQ=="/>
+        </item>
+        <item>
             <title>1.0.2</title>
             <pubDate>Wed, 18 Nov 2026 12:01:56 -0600</pubDate>
             <sparkle:fullReleaseNotesLink>https://github.com/Coprimal/FastMoji/releases</sparkle:fullReleaseNotesLink>
