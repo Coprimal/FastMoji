@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["core", "linux", "windows"]
+# `cargo build` / `cargo test` on Linux: the Windows crate is built with `-p fastmoji-windows --target …`.
+default-members = ["core", "linux"]
+
+[workspace.package]
+version = "1.0.2"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/Coprimal/FastMoji"
+
+[workspace.dependencies]
+fastmoji-core = { path = "core" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

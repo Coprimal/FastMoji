@@ -70,6 +70,7 @@ The same script also writes `FastMoji/Resources/symbols.json` and checks `FastMo
 - `FastMoji/Core`: pure logic (search, frecency, trigger detector, settings), unit-tested
 - `FastMoji/System`: AppKit / CoreGraphics layer (event tap, caret locator, inserter, panel, permission)
 - `FastMoji/UI`: SwiftUI views
+- `ports`: the Windows and Linux apps, in Rust (see [ports/README.md](ports/README.md)); `ports/core` follows the rules in `FastMoji/Core`
 - `FastMojiTests`: tests (Swift Testing)
 
 ## Releasing
