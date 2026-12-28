@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-28
+
 ### Added
 
 - FastMoji for Windows 10 and 11 and for Linux, as downloads on the release page (not signed). On Wayland only the picker works. The macOS app is unchanged.
